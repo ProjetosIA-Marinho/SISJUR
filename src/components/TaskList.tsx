@@ -798,19 +798,34 @@ export function TaskList() {
       }
       if (activeFilters.search) {
         const query = activeFilters.search.toLowerCase();
-        const matchesTitle = task.title.toLowerCase().includes(query);
-        const matchesSigad = (task.sigadOfRec || '').toLowerCase().includes(query) || 
-                             (task.sigadOfExp || '').toLowerCase().includes(query);
-        const matchesOrigem = (task.origem || '').toLowerCase().includes(query);
-        const matchesObs = (task.observations || '').toLowerCase().includes(query);
-        const matchesSubtasks = task.subtasks?.some(st => 
-          st.title.toLowerCase().includes(query) ||
-          (st.sigadOfExp || '').toLowerCase().includes(query) ||
-          (st.destination || '').toLowerCase().includes(query) ||
-          (st.observations || '').toLowerCase().includes(query) ||
-          (st.assignee?.name || '').toLowerCase().includes(query)
-        );
-        if (!matchesTitle && !matchesSigad && !matchesOrigem && !matchesObs && !matchesSubtasks) {
+        
+        const checkTask = (t: Task) => {
+          return (
+            (t.title || '').toLowerCase().includes(query) ||
+            (t.description || '').toLowerCase().includes(query) ||
+            (t.status || '').toLowerCase().includes(query) ||
+            (t.priority || '').toLowerCase().includes(query) ||
+            (t.dueDate || '').toLowerCase().includes(query) ||
+            (t.assignee?.name || '').toLowerCase().includes(query) ||
+            (t.assignee?.role || '').toLowerCase().includes(query) ||
+            (t.assignee?.section || '').toLowerCase().includes(query) ||
+            (t.sigadOfRec || '').toLowerCase().includes(query) ||
+            (t.origem || '').toLowerCase().includes(query) ||
+            (t.sigadOfExp || '').toLowerCase().includes(query) ||
+            (t.destination || '').toLowerCase().includes(query) ||
+            (t.documentType || '').toLowerCase().includes(query) ||
+            (t.entryDate || '').toLowerCase().includes(query) ||
+            (t.expeditedDate || '').toLowerCase().includes(query) ||
+            (t.observations || '').toLowerCase().includes(query) ||
+            (t.year || '').toLowerCase().includes(query) ||
+            (t.tags || []).some(tag => tag.toLowerCase().includes(query))
+          );
+        };
+
+        const matchesMain = checkTask(task);
+        const matchesSubtasks = task.subtasks?.some(st => checkTask(st));
+
+        if (!matchesMain && !matchesSubtasks) {
           return false;
         }
       }
