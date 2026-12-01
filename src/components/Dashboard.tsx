@@ -588,7 +588,7 @@ export function Dashboard() {
                 })
                 // Ranking: quem tem mais tarefas fica no topo
                 .sort((a, b) => b.total - a.total || a.member.name.localeCompare(b.member.name))
-                .map(({ member, memberTasks, total }, index) => {
+                .map(({ member, memberTasks, total }) => {
                 const completed = memberTasks.filter(t => t.status === 'completed').length;
                 const inProgress = memberTasks.filter(t => t.status === 'in-progress').length;
                 const others = total - completed - inProgress;
@@ -598,23 +598,6 @@ export function Dashboard() {
                     {/* Header: Member Avatar + Name + Legend */}
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2.5">
-                        <span
-                          className={cn(
-                            "w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black shrink-0",
-                            total === 0
-                              ? "bg-surface-container-high dark:bg-slate-800 text-on-surface-variant/60"
-                              : index === 0
-                                ? "bg-[#ffd666] text-[#5c4700]"
-                                : index === 1
-                                  ? "bg-slate-300 text-slate-700"
-                                  : index === 2
-                                    ? "bg-amber-700/80 text-white"
-                                    : "bg-surface-container-high dark:bg-slate-800 text-on-surface-variant"
-                          )}
-                          title={`${index + 1}º lugar em quantidade de tarefas`}
-                        >
-                          {index + 1}º
-                        </span>
                         <img 
                           src={member.avatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=random`} 
                           onError={(e) => {
