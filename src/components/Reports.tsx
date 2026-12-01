@@ -7,6 +7,7 @@ import { User, Task } from '../types';
 import { AnimatePresence, motion } from 'motion/react';
 import { useData } from '../context/DataContext';
 import { supabase, mapUserToDb, signUpNewUser } from '../lib/supabase';
+import { flattenTasks } from '../lib/taskMetrics';
 
 export function Reports() {
   const [activeTab, setActiveTab] = React.useState<'aaj' | 'sij' | 'ajur'>(() => {
@@ -70,6 +71,8 @@ export function Reports() {
   }, []);
 
   const totalMembers = localTeam.length;
+
+  const flatTasks = React.useMemo(() => flattenTasks(TASKS), [TASKS]);
 
   const handleToggleStatus = (memberId: string) => {
     const member = localTeam.find(m => m.id === memberId);
@@ -343,24 +346,10 @@ export function Reports() {
 
           return true;
         }).map((member) => {
-          const mainTasksForMember = TASKS
-            .filter(t => t.assignee?.id === member.id && t.documentType !== 'holiday' && t.documentType !== 'routine')
+          // Mesma regra de contagem do Dashboard (tarefas + subtarefas, sem duplicar)
+          const memberTasks = flatTasks
+            .filter(t => t.assignee?.id === member.id)
             .map(t => ({ ...t, effectiveDocType: t.documentType || 'Outro' }));
-
-          const subTasksForMember: (Task & { effectiveDocType: string })[] = [];
-          TASKS.forEach(t => {
-            if (t.subtasks && t.subtasks.length > 0) {
-              t.subtasks.forEach(st => {
-                if (st.assignee?.id === member.id && st.documentType !== 'holiday' && st.documentType !== 'routine') {
-                  subTasksForMember.push({
-                    ...st,
-                    effectiveDocType: st.documentType || t.documentType || 'Outro'
-                  });
-                }
-              });
-            }
-          });
-          const memberTasks = [...mainTasksForMember, ...subTasksForMember];
           const total = memberTasks.length;
           const completed = memberTasks.filter(t => t.status === 'completed').length;
           const inProgress = memberTasks.filter(t => t.status === 'in-progress').length;

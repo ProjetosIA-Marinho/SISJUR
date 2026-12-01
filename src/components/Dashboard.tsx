@@ -13,6 +13,7 @@ import {
 import { USER_ME } from '../data';
 import { cn } from '../lib/utils';
 import { useData } from '../context/DataContext';
+import { flattenTasks } from '../lib/taskMetrics';
 
 export function Dashboard() {
   const { tasks: TASKS, team: TEAM } = useData();
@@ -52,7 +53,6 @@ export function Dashboard() {
 
   // Filter root tasks based on selected year and section access
   const rootFilteredTasks = TASKS.filter(task => {
-    if (task.documentType === 'holiday' || task.documentType === 'routine') return false;
     if (USER_ME.accessLevel !== 'gestor') {
       const taskSector = getSector(task);
       if (taskSector !== USER_ME.section) return false;
@@ -62,22 +62,8 @@ export function Dashboard() {
     return taskYear === selectedYear;
   });
 
-  // Flatten tasks + subtasks so subtasks are included in all Dashboard metrics
-  const filteredTasks = React.useMemo(() => {
-    const list: typeof TASKS = [];
-    rootFilteredTasks.forEach(task => {
-      list.push(task);
-      if (task.subtasks && task.subtasks.length > 0) {
-        task.subtasks.forEach(st => {
-          list.push({
-            ...st,
-            tags: (st.tags && st.tags.length > 0) ? st.tags : task.tags
-          });
-        });
-      }
-    });
-    return list;
-  }, [rootFilteredTasks]);
+  // Flatten tasks + subtasks (same rule used by Gestão de Efetivo)
+  const filteredTasks = React.useMemo(() => flattenTasks(rootFilteredTasks), [rootFilteredTasks]);
 
   // Calculate dynamic metrics
   const totalTasks = filteredTasks.length;
@@ -595,18 +581,8 @@ export function Dashboard() {
             
             <div className="space-y-6">
               {filteredMembers.map((member) => {
-                const mainTasksForMember = filteredTasks.filter(t => t.assignee?.id === member.id);
-                const subTasksForMember: typeof TASKS[0][] = [];
-                filteredTasks.forEach(t => {
-                  if (t.subtasks && t.subtasks.length > 0) {
-                    t.subtasks.forEach(st => {
-                      if (st.assignee?.id === member.id) {
-                        subTasksForMember.push(st);
-                      }
-                    });
-                  }
-                });
-                const memberTasks = [...mainTasksForMember, ...subTasksForMember];
+                // filteredTasks já contém as subtarefas — não somar de novo
+                const memberTasks = filteredTasks.filter(t => t.assignee?.id === member.id);
                 const total = memberTasks.length;
                 const completed = memberTasks.filter(t => t.status === 'completed').length;
                 const inProgress = memberTasks.filter(t => t.status === 'in-progress').length;
