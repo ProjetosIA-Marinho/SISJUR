@@ -74,6 +74,13 @@ export function Reports() {
 
   const flatTasks = React.useMemo(() => flattenTasks(TASKS), [TASKS]);
 
+  // Modal com os processos de um tipo de documento de um militar
+  const [docTypeModal, setDocTypeModal] = React.useState<{
+    memberName: string;
+    type: string;
+    tasks: Task[];
+  } | null>(null);
+
   const handleToggleStatus = (memberId: string) => {
     const member = localTeam.find(m => m.id === memberId);
     if (!member) return;
@@ -535,7 +542,13 @@ export function Reports() {
                       else if (lowerType.includes('despacho')) IconComponent = Send;
 
                       return (
-                        <div key={type} className="flex items-center gap-3.5 animate-fade-in">
+                        <button
+                          type="button"
+                          key={type}
+                          onClick={() => setDocTypeModal({ memberName: member.name, type, tasks: typeTasks })}
+                          className="w-full flex items-center gap-3.5 animate-fade-in text-left p-1.5 -m-1.5 rounded-2xl hover:bg-surface-container dark:hover:bg-slate-800/60 transition-colors cursor-pointer"
+                          title="Ver processos deste tipo"
+                        >
                           {/* Circular Icon Container */}
                           <div className="w-9 h-9 rounded-full flex items-center justify-center bg-surface-container dark:bg-slate-800 text-primary dark:text-white border border-surface-container-high dark:border-slate-700 shadow-sm flex-shrink-0">
                             <IconComponent size={16} />
@@ -546,7 +559,7 @@ export function Reports() {
                               {count} {count === 1 ? 'processo' : 'processos'} • {typeCompleted} concluído(s)
                             </p>
                           </div>
-                        </div>
+                        </button>
                       );
                     })}
                     {Object.keys(docTypeMap).length === 0 && (
@@ -575,6 +588,88 @@ export function Reports() {
           </div>
         )}
       </div>
+
+      {/* Document Type Tasks Modal */}
+      <AnimatePresence>
+        {docTypeModal && (
+          <div
+            className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4"
+            onClick={() => setDocTypeModal(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              onClick={e => e.stopPropagation()}
+              className="bg-white dark:bg-slate-900 border border-surface-container-high dark:border-slate-800 rounded-[2.5rem] p-8 w-full max-w-2xl shadow-2xl text-left max-h-[85vh] flex flex-col"
+            >
+              <div className="flex justify-between items-center pb-4 mb-4 border-b border-surface-container-high dark:border-slate-800">
+                <div>
+                  <h3 className="font-black text-xl text-primary">{docTypeModal.type}</h3>
+                  <p className="text-xs font-medium text-on-surface-variant mt-1">
+                    {docTypeModal.memberName} • {docTypeModal.tasks.length} {docTypeModal.tasks.length === 1 ? 'processo' : 'processos'}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setDocTypeModal(null)}
+                  className="p-2 hover:bg-surface-container rounded-full text-on-surface-variant transition-colors cursor-pointer"
+                >
+                  <X size={20} />
+                </button>
+              </div>
+
+              <div className="flex-grow overflow-y-auto space-y-3 pr-2 custom-scrollbar">
+                {docTypeModal.tasks.map(task => (
+                  <div
+                    key={task.id}
+                    className="p-4 rounded-2xl border border-surface-container-high dark:border-slate-800 bg-surface-container-low/40 dark:bg-slate-800/40 shadow-sm"
+                  >
+                    <div className="flex items-center gap-2 mb-2 flex-wrap">
+                      <span className={cn(
+                        "text-[9px] font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wider",
+                        task.status === 'completed' ? "bg-emerald-500/10 text-emerald-600" :
+                        task.status === 'in-progress' ? "bg-blue-500/10 text-blue-600" :
+                        task.status === 'delayed' ? "bg-red-500/10 text-red-600" :
+                        task.status === 'suspended' ? "bg-orange-500/10 text-orange-600" :
+                        "bg-slate-500/10 text-slate-600"
+                      )}>
+                        {task.status === 'completed' ? 'Concluída' :
+                         task.status === 'in-progress' ? 'Em Andamento' :
+                         task.status === 'delayed' ? 'Atrasada' :
+                         task.status === 'suspended' ? 'Suspensa' : 'Não Iniciada'}
+                      </span>
+                      {task.parentId && (
+                        <span className="text-[9px] font-bold px-2.5 py-0.5 rounded-md uppercase tracking-wider bg-secondary-container/40 text-on-surface-variant">
+                          Subtarefa
+                        </span>
+                      )}
+                      {task.dueDate && (
+                        <span className="text-[9px] font-bold text-amber-700 dark:text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-md">
+                          Prazo: {task.dueDate.split('-').reverse().join('/')}
+                        </span>
+                      )}
+                      {task.sigadOfRec && (
+                        <span className="text-[9px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                          SIGAD REC: {task.sigadOfRec}
+                        </span>
+                      )}
+                      {task.sigadOfExp && (
+                        <span className="text-[9px] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-md">
+                          SIGAD EXP: {task.sigadOfExp}
+                        </span>
+                      )}
+                    </div>
+                    <h4 className="font-black text-sm text-primary leading-snug">{task.title}</h4>
+                    {task.description && (
+                      <p className="text-xs text-on-surface-variant mt-1.5 line-clamp-2">{task.description}</p>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* Add User Modal */}
       <AnimatePresence>
